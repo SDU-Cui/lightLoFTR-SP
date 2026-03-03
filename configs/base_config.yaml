@@ -1,0 +1,31 @@
+# 基础配置
+base:
+  device: "cuda"  # cpu/cuda
+  dtype: "float16"  # float32/float16（FP16降显存）
+  seed: 42  # 随机种子
+
+# 分块参数（5120×5120大图适配）
+patch:
+  patch_size: 640  # 单块尺寸
+  overlap: 64      # 重叠像素
+  num_patches: 8   # 8×8分块
+
+# 模型参数
+model:
+  backbone:
+    in_channels: 1  # 灰度图输入
+    feat_dim: 128   # 特征维度
+    dilation_rate: 2  # 空洞卷积膨胀率
+  matcher:
+    window_size: 9  # ±4像素窗口（9×9）
+    num_heads: 2    # 注意力头数
+  post_process:
+    subpixel_window: 3  # 亚像素插值窗口
+    gaussian_sigma: 1.0 # 高斯滤波σ
+
+# 数据增强参数（微小位移+弱纹理）
+data_aug:
+  min_displacement: 0.0  # 最小微小位移（像素）
+  max_displacement: 50.0  # 最大微小位移（像素）
+  weak_texture_strength: 0.8  # 弱纹理增强强度
+  brightness_jitter: 0.05  # 亮度扰动

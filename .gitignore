@@ -6,3 +6,13 @@
 
 # 单独忽略 __pycache__ 目录（无需保留该目录）
 /data/__pycache__/
+
+# 可选：忽略日志/ checkpoint 缓存（如果不需要上传）
+# /logs/
+# /checkpoints_eth3d/
+
+# 通用忽略（避免上传系统/编辑器缓存）
+*.log
+*.tmp
+*.swp
+.DS_Store

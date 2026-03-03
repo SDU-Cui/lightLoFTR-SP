@@ -1,0 +1,98 @@
+# ===================== 基础配置（Base Config）=====================
+base:
+  seed: 42                # 随机种子（保证训练可复现）
+  device: "cuda"          # 训练设备："cuda"（GPU）/"cpu"（CPU）
+  num_gpus: 1             # GPU数量（单卡设1）
+  num_workers: 0          # 数据加载线程（Windows必须设0，Linux可设4/8）
+  precision: "float32"    # 精度：float32（稳定）/float16（加速，需GPU支持）
+  dtype: "float32"        # 模型参数数据类型（与precision一致）
+
+# ===================== 训练配置（Training Config）=====================
+train:
+  batch_size: 4           # 批次大小：GPU（4/8）/CPU（1）
+  max_epoch: 100          # 训练总轮数（弱纹理场景100轮足够）
+  save_interval: 10       # 每10轮保存一次模型（与代码中逻辑一致）
+  lr: 1e-4                # 学习率（位移回归任务最优值）
+  lr_decay: 0.95          # 学习率衰减率（每20轮衰减一次）
+  lr_decay_step: 20       # 学习率衰减步长
+  weight_decay: 1e-5      # 权重衰减（防止过拟合）
+  optimizer: "adamw"      # 优化器：adamw（推荐）/adam/sgd
+  grad_clip: 1.0          # 梯度裁剪（防止梯度爆炸）
+  
+  ckpt_dir: "./checkpoints_eth3d"  # 模型保存目录
+  ckpt_save_freq: 10      # 每10轮保存一次模型
+  log_freq: 10            # 每10个批次打印一次训练日志
+  val_freq: 10            # 每10轮验证一次（和代码中逻辑一致）
+
+  optimizer:          # 优化器参数（根据选择的优化器类型调整）
+    type: "adamw"              # 优化器类型：adamw/sgd
+    lr: 1e-4                    # 学习率
+    weight_decay: 1e-5          # 权重衰减
+    beta1: 0.9                  # AdamW β1参数
+    beta2: 0.999                # AdamW β2参数
+
+  # 新增：学习率调度器配置（适配trainer.py的_init_scheduler方法）
+  scheduler:
+    type: "cosine"        # 调度器类型：cosine/step/none
+    min_lr: 1e-6          # 余弦退火的最小学习率
+    step_size: 20         # step调度器的步长（仅step生效）
+    gamma: 0.9            # step调度器的衰减系数（仅step生效）
+
+# ===================== 模型配置（Model Config）=====================
+model:
+  name: "LightLoFTR-SP"   # 模型名称
+  input_size: [160, 160]  # 输入尺寸（必须和预处理的patch一致）
+  feature_dim: 128        # 特征维度（平衡精度和速度）
+  num_heads: 8            # 注意力头数
+  num_layers: 6           # Transformer层数
+  match_threshold: 0.8    # 匹配阈值（弱纹理场景设高一点）
+  weak_texture_mode: true # 开启弱纹理适配模式
+  backbone:
+    in_channels: 1  # 灰度图输入
+    feat_dim: 128   # 特征维度
+    dilation_rate: 2  # 空洞卷积膨胀率
+  matcher:
+    window_size: 9  # ±4像素窗口（9×9）
+    num_heads: 2    # 注意力头数
+  post_process:
+    subpixel_window: 3  # 亚像素插值窗口
+    gaussian_sigma: 1.0 # 高斯滤波σ  
+
+# 分块参数（5120×5120大图适配）
+patch:
+  patch_size: 640  # 单块尺寸
+  overlap: 64      # 重叠像素
+  num_patches: 8   # 8×8分块
+
+# ===================== 损失函数配置（Loss Config）=====================
+loss:
+  type: "mse"             # 损失类型：mse（位移回归首选）/l1/smooth_l1
+  weight: 1.0             # 损失权重
+  focal_gamma: 2.0        # focal loss参数（仅l1/smooth_l1生效）
+
+# ===================== 数据配置（Data Config）=====================
+data:
+  displacement_range: [-50, 50]  # 微小位移范围（±8像素，核心参数）
+  patch_size: 160              # patch尺寸（和预处理一致）
+  overlap: 64                  # 切分重叠像素
+  downsample_scale: 4          # 下采样比例（640→160）
+  
+  # 数据增强（仅训练集生效）
+  augment:
+    brightness: [1.0, 1.5]     # 亮度调整范围
+    contrast: [0.8, 1.2]       # 对比度调整范围
+    gaussian_noise: 0.01       # 高斯噪声强度（弱纹理场景少量噪声）
+    random_flip: true          # 随机翻转
+    random_rotate: false       # 随机旋转（位移检测不建议开启）
+  
+  data_aug:
+    min_displacement: 0.0  # 最小微小位移（像素）
+    max_displacement: 50.0  # 最大微小位移（像素）
+    weak_texture_strength: 0.8  # 弱纹理增强强度
+    brightness_jitter: 0.05  # 亮度扰动
+
+# ===================== 验证配置（Validation Config）=====================
+val:
+  metric: "mse"          # 验证指标：mse/mae/rmse
+  save_pred: false       # 是否保存验证集预测结果（占空间，新手设false）
+  plot_curve: true       # 是否绘制训练/验证损失曲线（训练完成后生成）
