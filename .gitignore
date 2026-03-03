@@ -1,0 +1,8 @@
+# 忽略 data 目录下所有层级的所有文件/内容（核心规则）
+/data/**/*
+
+# 反向排除 .gitkeep 文件（让 Git 追踪该文件，从而保留文件夹）
+!/data/**/.gitkeep
+
+# 单独忽略 __pycache__ 目录（无需保留该目录）
+/data/__pycache__/
